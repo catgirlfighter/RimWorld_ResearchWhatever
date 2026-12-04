@@ -48,7 +48,8 @@ namespace ResearchWhatever.Patches
             return research.baseCost > 0f
                 && research.CanStartNow
                 && Find.Storyteller.difficulty.AllowedBy(research.hideWhen)
-                && (research.requiredResearchBuilding == null || research.requiredResearchBuilding == bench.def && bench.HasFacilities(research.requiredResearchFacilities))
+                //&& (research.requiredResearchBuilding == null || research.requiredResearchBuilding == bench.def && bench.HasFacilities(research.requiredResearchFacilities))
+                && research.CanBeResearchedAt(bench, false)
                 && research.GetModExtension<ResearchWhateverExtansion>()?.ignore != true;
         }
 
