@@ -5,17 +5,27 @@ using UnityEngine;
 
 namespace ResearchWhatever
 {
+    public enum ResearchWhateverMode { rwmNone, rwmDefault, rwmRandom }
     public class ResearchWhateverComp : ThingComp
     {
         public bool Active
         {
             get { return parent?.Faction == Faction.OfPlayer && active; }
-            set { if (value == active) return; active = value; }
+        //    set { if (value == active) return; active = value; }
         }
+
+        public ResearchWhateverMode Mode
+        {
+            get { return mode; }
+            set { mode = value; active = mode != ResearchWhateverMode.rwmNone; }
+        }
+
 
         public override void PostExposeData()
         {
             Scribe_Values.Look(ref active, "active", true, false);
+            Scribe_Values.Look(ref mode, "mode", ResearchWhateverMode.rwmDefault, false);
+            if (active && mode == ResearchWhateverMode.rwmNone) mode = ResearchWhateverMode.rwmDefault;
         }
 
         public override IEnumerable<Gizmo> CompGetGizmosExtra()
@@ -23,40 +33,65 @@ namespace ResearchWhatever
             if (parent?.Faction != Faction.OfPlayer)
                 yield break;
             //
-            Command_Toggle command_Toggle = new Command_Toggle();
-            command_Toggle.hotKey = KeyBindingDefOf.Command_TogglePower;
-            command_Toggle.defaultLabel = "CommandResearchWhateverToggleLabel".Translate();
-            command_Toggle.icon = TexCommand.OpenLinkedQuestTex;
-            command_Toggle.isActive = (() => active);
-            command_Toggle.toggleAction = delegate ()
+            Command_Toggle command_Toggle = new()
             {
-                if (Event.current.button == 0)
-                    Active = !Active;
-                else if (Event.current.button == 1)
-                {
-                    var comp = Current.Game.GetComponent<ResearchWhateverGameComp>();
-                    //var lable = Mute ? "CommandResearchWhateverToggleMute".Translate().CapitalizeFirst() : "CommandResearchWhateverToggleUnmute".Translate().CapitalizeFirst();
-                    List<FloatMenuOption> list = new List<FloatMenuOption>();
-                    list.Add(new FloatMenuOption("CommandResearchWhateverToggleDefault".Translate().CapitalizeFirst(), delegate ()
+                defaultLabel = "CommandResearchWhateverToggleLabel".Translate(),
+                icon = TexCommand.OpenLinkedQuestTex,
+                isActive = (() => active),
+                toggleAction = delegate ()
                     {
-                        comp.NotifyMode = ResearchWhateverNotifyMode.rwnDefault;
-                    }));
-                    list.Add(new FloatMenuOption("CommandResearchWhateverToggleLetter".Translate().CapitalizeFirst(), delegate ()
-                    {
-                        comp.NotifyMode = ResearchWhateverNotifyMode.rwnLetter;
-                    }));
-                    list.Add(new FloatMenuOption("CommandResearchWhateverToggleNotice".Translate().CapitalizeFirst(), delegate ()
-                    {
-                        comp.NotifyMode = ResearchWhateverNotifyMode.rwnNotice;
-                    }));
-                    list.Add(new FloatMenuOption("CommandResearchWhateverToggleMute".Translate().CapitalizeFirst(), delegate ()
-                    {
-                        comp.NotifyMode = ResearchWhateverNotifyMode.rwnMute;
-                    }));
-                    FloatMenu floatMenu = new FloatMenu(list);
-                    floatMenu.vanishIfMouseDistant = true;
-                    Find.WindowStack.Add(floatMenu);
-                }
+                        if (Event.current.button == 0)
+                        {
+                            List<FloatMenuOption> list =
+                            [
+                                new FloatMenuOption("CommandResearchWhateverToggleModeDefault".Translate().CapitalizeFirst(), delegate ()
+                                {
+                                    Mode = ResearchWhateverMode.rwmDefault;
+                                }),
+                                new FloatMenuOption("CommandResearchWhateverToggleModeRandom".Translate().CapitalizeFirst(), delegate ()
+                                {
+                                    Mode = ResearchWhateverMode.rwmRandom;
+                                }),
+                                new FloatMenuOption("CommandResearchWhateverToggleModeNone".Translate().CapitalizeFirst(), delegate ()
+                                {
+                                    Mode = ResearchWhateverMode.rwmNone;
+                                }),
+                            ];
+                            FloatMenu floatMenu = new(list)
+                            {
+                                vanishIfMouseDistant = true
+                            };
+                            Find.WindowStack.Add(floatMenu);
+                        }
+                        else if (Event.current.button == 1)
+                        {
+                            var comp = Current.Game.GetComponent<ResearchWhateverGameComp>();
+                            List<FloatMenuOption> list =
+                            [
+                                new FloatMenuOption("CommandResearchWhateverToggleDefault".Translate().CapitalizeFirst(), delegate ()
+                                {
+                                    comp.NotifyMode = ResearchWhateverNotifyMode.rwnDefault;
+                                }),
+                                new FloatMenuOption("CommandResearchWhateverToggleLetter".Translate().CapitalizeFirst(), delegate ()
+                                {
+                                    comp.NotifyMode = ResearchWhateverNotifyMode.rwnLetter;
+                                }),
+                                new FloatMenuOption("CommandResearchWhateverToggleNotice".Translate().CapitalizeFirst(), delegate ()
+                                {
+                                    comp.NotifyMode = ResearchWhateverNotifyMode.rwnNotice;
+                                }),
+                                new FloatMenuOption("CommandResearchWhateverToggleMute".Translate().CapitalizeFirst(), delegate ()
+                                {
+                                    comp.NotifyMode = ResearchWhateverNotifyMode.rwnMute;
+                                }),
+                            ];
+                            FloatMenu floatMenu = new(list)
+                            {
+                                vanishIfMouseDistant = true
+                            };
+                            Find.WindowStack.Add(floatMenu);
+                        }
+                    }
             };
             if (Active)
             {
@@ -71,6 +106,8 @@ namespace ResearchWhatever
         }
 
         private bool active = true;
+        private ResearchWhateverMode mode = ResearchWhateverMode.rwmDefault;
     }
+
 
 }

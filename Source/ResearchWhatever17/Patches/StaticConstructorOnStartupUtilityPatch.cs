@@ -7,7 +7,7 @@ using System.Reflection;
 using RimWorld;
 
 
-namespace ResearchWhatever
+namespace ResearchWhatever.Patches
 {
     public static class StaticConstructorOnStartupUtility_Patch
     {
@@ -20,21 +20,19 @@ namespace ResearchWhatever
                 MethodBase LCallAll = AccessTools.Method("BetterLoading.Stage.InitialLoad.StageRunStaticCctors:PreCallAll");
                 if (LCallAll == null)
                 {
-                    LCallAll = AccessTools.Method("Verse.StaticConstructorOnStartupUtility:CallAll");
-                    if (LCallAll == null)
-                        throw new Exception("Couldn't find StaticConstructorOnStartupUtility.CallAll()");
+                    LCallAll = AccessTools.Method("Verse.StaticConstructorOnStartupUtility:CallAll") ?? throw new("Couldn't find StaticConstructorOnStartupUtility.CallAll()");
                 }
                 else
                     Log.Message("[ResearchWhatever] BetterLoading detected, workaround initiated");
+                //
                 return LCallAll;
             }
             //
             public static void Postfix()
             {
-                List<ThingDef> list = new List<ThingDef>(
-                    from x in DefDatabase<ThingDef>.AllDefsListForReading
+                List<ThingDef> list = [.. from x in DefDatabase<ThingDef>.AllDefsListForReading
                     where x.thingClass == typeof(Building_ResearchBench) || x.thingClass != null && x.thingClass.IsSubclassOf(typeof(Building_ResearchBench))
-                    select x);
+                    select x];
 
                 if (list.NullOrEmpty())
                     return;

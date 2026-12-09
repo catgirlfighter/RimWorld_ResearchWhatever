@@ -9,4 +9,18 @@
 	<CommandResearchWhateverToggleDefault>Default</CommandResearchWhateverToggleDefault>
 	<CommandResearchWhateverToggleLetter>Letter</CommandResearchWhateverToggleLetter>
 	<CommandResearchWhateverToggleNotice>Notice</CommandResearchWhateverToggleNotice>
+	<CommandResearchWhateverToggleModeDefault>Prefer fastest</CommandResearchWhateverToggleModeDefault>
+	<CommandResearchWhateverToggleModeRandom>Pick at random</CommandResearchWhateverToggleModeRandom>
+	<CommandResearchWhateverToggleModeNone>Do nothing</CommandResearchWhateverToggleModeNone>
+	<ResearchWhateverModeDefaultLabel>Default</ResearchWhateverModeDefaultLabel>
+	<ResearchWhateverModeLowLabel>Low</ResearchWhateverModeLowLabel>
+	<ResearchWhateverModeIgnoreLabel>Ignore</ResearchWhateverModeIgnoreLabel>
+	<ResearchWhateverModeRegularLabel>Regular</ResearchWhateverModeRegularLabel>
+	<ResearchWhateverModeLabel>Priority</ResearchWhateverModeLabel>
+	<CommandResearchWhateverAnomalyToggleLabel>Study Whatever</CommandResearchWhateverAnomalyToggleLabel>
+	<CommandResearchWhateverAnomalyToggleStudyLabel>Toggle study off if nothing left to study</CommandResearchWhateverAnomalyToggleStudyLabel>
+	<CommandResearchWhateverAnomalyToggleStudyNonStopLabel>Keep default study even if nothing left to study</CommandResearchWhateverAnomalyToggleStudyNonStopLabel>
+	<CommandResearchWhateverAnomalyToggleStudyNoneLabel>Default study</CommandResearchWhateverAnomalyToggleStudyNoneLabel>
+	<CommandResearchWhateverAnomalyToggleOnDesc>Active - colonists will choose something new study on their own</CommandResearchWhateverAnomalyToggleOnDesc>
+	<CommandResearchWhateverAnomalyToggleOffDesc>Inactive - colonists will not choose a new study on their own</CommandResearchWhateverAnomalyToggleOffDesc>
 </LanguageData>

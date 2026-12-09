@@ -30,54 +30,52 @@ namespace ResearchWhatever.Patches
     [HarmonyPatch(typeof(WorkGiver_Researcher), "HasJobOnThing")]
     public static class WorkGiver_Researcher_HasJobOnThing_ResearchWhateverPatch
     {
-        private static bool HasFacilities(this Building_ResearchBench bench, List<ThingDef> requiredFacilities)
+        private static ResearchWhateverItemMode ResearchMode(this ResearchProjectDef research)
         {
-            if (requiredFacilities.NullOrEmpty()) return true;
-            CompAffectedByFacilities comp = bench.TryGetComp<CompAffectedByFacilities>();
-            if (comp == null) return false;
-
-            foreach (var rf in requiredFacilities)
-                if (comp.LinkedFacilitiesListForReading.FirstOrDefault(x => x.def == rf && comp.IsFacilityActive(x)) == null)
-                    return false;
-
-            return true;
+            ResearchWhateverModule module = research.GetModExtension<ResearchWhateverModule>();
+            ResearchWhateverExtansion ext = research.GetModExtension<ResearchWhateverExtansion>();
+            ResearchWhateverItemMode mode;
+            if (module != null && module.mode != ResearchWhateverItemMode.rwiDefault) mode = module.mode;
+            else if (ext != null) mode = ext.Mode;
+            else mode = ResearchWhateverItemMode.rwiDefault;
+            return mode;
         }
-
+        
         private static bool CanBePicked(this ResearchProjectDef research, Building_ResearchBench bench)
         {
             return research.baseCost > 0f
                 && research.CanStartNow
                 && Find.Storyteller.difficulty.AllowedBy(research.hideWhen)
-                //&& (research.requiredResearchBuilding == null || research.requiredResearchBuilding == bench.def && bench.HasFacilities(research.requiredResearchFacilities))
-                && research.CanBeResearchedAt(bench, false)
-                && research.GetModExtension<ResearchWhateverExtansion>()?.ignore != true;
+                && research.CanBeResearchedAt(bench, true)
+                && research.ResearchMode() != ResearchWhateverItemMode.rwiIgnore;
         }
 
         internal static void Prefix(Pawn pawn, Thing t, bool forced)
         {
             ResearchProjectDef currentProj = Find.ResearchManager.GetProject();
             if (currentProj != null) return;
-            if (!(t is Building_ResearchBench bench)) return;
+            if (t is not Building_ResearchBench bench) return;
 
             ResearchWhateverComp comp = bench.TryGetComp<ResearchWhateverComp>();
 
             if (comp == null || !comp.Active) return;
 
-            List<ResearchProjectDef> projects = new List<ResearchProjectDef>(
-                from x in DefDatabase<ResearchProjectDef>.AllDefsListForReading
+            List<ResearchProjectDef> projects = [.. from x in DefDatabase<ResearchProjectDef>.AllDefsListForReading
                 where x.CanBePicked(bench)
-                select x);
+                select x];
 
             if (projects.NullOrEmpty())
             {
-                comp.Active = false;
+                comp.Mode = ResearchWhateverMode.rwmNone;
                 Messages.Message("ResearchWhateverNothingLeftToResearch".Translate(bench.Label).CapitalizeFirst(), new TargetInfo(bench.Position, bench.Map, false), MessageTypeDefOf.NeutralEvent);
                 return;
             }
-            projects.SortBy(x => x.GetModExtension<ResearchWhateverExtansion>()?.lowPriority == true ? 100000000f + x.CostApparent - x.ProgressApparent : x.CostApparent - x.ProgressApparent);
+            if (comp.Mode == ResearchWhateverMode.rwmDefault)
+                projects.SortBy(x => x.ResearchMode() == ResearchWhateverItemMode.rwiLow ? 1000000f + x.CostApparent - x.ProgressApparent : x.CostApparent - x.ProgressApparent);
+            else
+                projects.SortBy(x => x.ResearchMode() == ResearchWhateverItemMode.rwiLow ? 1000000f : 0f);
 
             ResearchProjectDef def = projects.First();
-            projects.TryRandomElementByWeight(x => x.CostApparent == def.CostApparent ? 1f : 0f, out def);
             SoundDefOf.ResearchStart.PlayOneShotOnCamera(null);
             Find.ResearchManager.SetCurrentProject(def);
             TutorSystem.Notify_Event("StartResearchProject");

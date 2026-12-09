@@ -17,4 +17,9 @@
 		<li>1.6</li>
 		<li IfModActive="vanillaexpanded.gravship">1.6/Mods/vanillaexpanded.gravship</li>
 	</v1.6>
+	<v1.7>
+		<li>/</li>
+		<li>1.7</li>
+		<li IfModActive="vanillaexpanded.gravship">1.7/Mods/vanillaexpanded.gravship</li>
+	</v1.7>
 </loadFolders>

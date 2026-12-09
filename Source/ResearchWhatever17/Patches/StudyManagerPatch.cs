@@ -19,7 +19,7 @@ namespace ResearchWhatever.Patches
 
         internal static bool CheckForBullshit(Thing studiedThing)
         {
-            return (!(studiedThing is UnnaturalCorpse)) || (((UnnaturalCorpse)studiedThing).Tracker.CanDestroyViaResearch);
+            return (studiedThing is not UnnaturalCorpse) || (((UnnaturalCorpse)studiedThing).Tracker.CanDestroyViaResearch);
         }
 
         internal static void Prefix(Thing studiedThing, Pawn studier, float knowledgeAmount, KnowledgeCategoryDef knowledgeCategory)
@@ -28,6 +28,17 @@ namespace ResearchWhatever.Patches
             {
                 return;
             }
+
+            var comp = Current.Game.GetComponent<ResearchWhateverGameComp>();
+            ResearchWhateverStudyMode mode;
+            if (comp == null) mode = ResearchWhateverStudyMode.rwsDefault;
+            else mode = comp.StudyMode;
+
+            if (mode == ResearchWhateverStudyMode.rwsDefault)
+            {
+                return;
+            }
+
             if (knowledgeAmount <= 0f)
             {
                 return;
@@ -45,29 +56,25 @@ namespace ResearchWhatever.Patches
             if (proj != null)
                 return;
 
-            var projs = DefDatabase<ResearchProjectDef>.AllDefsListForReading.Where((ResearchProjectDef x) => x.CanStartNow && x.knowledgeCategory == knowledgeCategory).ToList();
+            var projs = DefDatabase<ResearchProjectDef>.AllDefsListForReading.Where(x => x.CanStartNow && x.knowledgeCategory == knowledgeCategory).ToList();
             if (projs.NullOrEmpty() && knowledgeCategory.overflowCategory != null)
-                projs = DefDatabase<ResearchProjectDef>.AllDefsListForReading.Where((ResearchProjectDef x) => x.CanStartNow && x.knowledgeCategory == knowledgeCategory.overflowCategory).ToList();
+                projs = [.. DefDatabase<ResearchProjectDef>.AllDefsListForReading.Where(x => x.CanStartNow && x.knowledgeCategory == knowledgeCategory.overflowCategory)];
 
             if (projs.NullOrEmpty())
             {
+                if (mode != ResearchWhateverStudyMode.rwsToggleOffIfDone) return;
+                
                 var compStudiable = studiedThing.TryGetComp<CompStudiable>();
                 CompHoldingPlatformTarget compHoldingPlatformTarget = studiedThing.TryGetComp<CompHoldingPlatformTarget>();
                 bool unlockComplete = false;
                 bool studiableComplete = false;
                 bool bullshitComplete = CheckForBullshit(studiedThing);
-                //bool tabComplete = false;
-                //I'm so pissed, why the fuck research progress has so many channels, and only fucking one that unites them ALL is a fucking TAB??? (ITab_StudyNotes) WHAT THE FUCK???
-                //What the fuck am I supposed to do to take data from that scuffed thing without VISUALLY selecting shit? Fuck me!
-                //var tabType = studiedThing.def.inspectorTabs.FirstOrDefault(x => x.SameOrSubclassOf<ITab_StudyNotes>());
 
                 var compStudyUnlocks = studiedThing.TryGetComp<CompStudyUnlocks>();
-                //Log.Message($"unlocks = {compStudyUnlocks}, completed = {compStudyUnlocks?.Completed}");
                 if (compStudyUnlocks == null || compStudyUnlocks.Completed) unlockComplete = true;
 
                 if (compStudiable != null)
                 {
-                    //Log.Message($"studiable, {compStudiable.studyPoints}/{compStudiable.Props.studyAmountToComplete} completable = {compStudiable.Props.Completable}, completed = {compStudiable.Completed}");
                     if (!compStudiable.Props.Completable || compStudiable.Completed) studiableComplete = true;
                     if (compHoldingPlatformTarget == null && bullshitComplete && unlockComplete && studiableComplete) compStudiable.studyEnabled = false;
                 }
